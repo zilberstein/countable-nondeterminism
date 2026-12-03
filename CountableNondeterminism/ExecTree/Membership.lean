@@ -20,26 +20,27 @@ variable {α : Type*}
 
 /-- `x ∈ H`: some finite path of `H` is finished with outcome `x`. -/
 instance : Membership α (ExecTree α) where
-  mem H x := ∃ l, Trace.fin l ∈ H.traces ∧ H.out l = x
+  mem H x := ∃ l, H.out l = x
 
 variable {x : α} {H H' : ExecTree α}
 
-theorem mem_def : x ∈ H ↔ ∃ l, Trace.fin l ∈ H.traces ∧ H.out l = x := Iff.rfl
+theorem mem_def : x ∈ H ↔ ∃ l, H.out l = x := Iff.rfl
 
-/-- The path condition in `mem_def` is redundant, by `out_bot`. -/
-theorem mem_iff_exists_out : x ∈ H ↔ ∃ l, H.out l = x := by
-  refine ⟨fun ⟨l, _, hl⟩ => ⟨l, hl⟩, fun ⟨l, hl⟩ => ⟨l, ?_, hl⟩⟩
+/-- A path with outcome `x` is a path of `H` (by `out_bot`). -/
+theorem exists_fin_mem_of_mem (hx : x ∈ H) : ∃ l, Trace.fin l ∈ H.traces ∧ H.out l = x := by
+  obtain ⟨l, hl⟩ := hx
+  refine ⟨l, ?_, hl⟩
   by_contra h
   rw [H.out_bot l h] at hl
   exact WithBot.bot_ne_coe hl
 
 theorem not_mem_bot (x : α) : x ∉ (⊥ : ExecTree α) :=
-  fun ⟨_, _, h⟩ => WithBot.bot_ne_coe h
+  fun ⟨_, h⟩ => WithBot.bot_ne_coe h
 
 /-- Membership is monotone: possible outcomes are never lost as a tree grows. -/
 theorem mem_of_le (hle : H ≤ H') (hx : x ∈ H) : x ∈ H' := by
-  obtain ⟨l, hl, hs⟩ := hx
-  exact ⟨l, fin_mem_of_le hle hl hs⟩
+  obtain ⟨l, hl, hs⟩ := exists_fin_mem_of_mem hx
+  exact ⟨l, (fin_mem_of_le hle hl hs).2⟩
 
 theorem monotone_mem (x : α) : Monotone (x ∈ · : ExecTree α → Prop) :=
   fun _ _ hle => mem_of_le hle
@@ -47,9 +48,9 @@ theorem monotone_mem (x : α) : Monotone (x ∈ · : ExecTree α → Prop) :=
 /-- The outcomes of the limit of a chain are the outcomes of its elements. -/
 theorem mem_ωSup {c : Chain (ExecTree α)} : x ∈ ωSup c ↔ ∃ i, x ∈ c i := by
   constructor
-  · rintro ⟨l, -, hl⟩
-    obtain ⟨i, hi, his⟩ := exists_of_limOut_eq_coe hl
-    exact ⟨i, l, hi, his⟩
+  · rintro ⟨l, hl⟩
+    obtain ⟨i, -, his⟩ := exists_of_limOut_eq_coe hl
+    exact ⟨i, l, his⟩
   · rintro ⟨i, hx⟩
     exact mem_of_le (le_ωSup c i) hx
 
