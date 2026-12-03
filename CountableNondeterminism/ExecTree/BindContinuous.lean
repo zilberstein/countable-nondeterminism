@@ -1,15 +1,18 @@
 import CountableNondeterminism.ExecTree.Monad
 import CountableNondeterminism.ExecTree.OmegaCPO
+import CountableNondeterminism.Order.OmegaCPO
 
 /-!
 # Sequential composition is ω-Scott continuous
 
-`ExecTree.bind` is monotone (Back's Lemma 16) and ω-Scott continuous in each argument
-(Back's Lemmas 18 and 20, Theorem 5):
+`ExecTree.bind` is monotone (Back's Lemma 16) and ω-Scott continuous (Back's Lemmas 18 and 20,
+Theorem 5), in each argument and jointly:
 
-* `ExecTree.ωScottContinuous_bind_left`: `fun H => H.bind f`;
-* `ExecTree.ωScottContinuous_bind_right`: `fun f => H.bind f`, for the pointwise order on
-  continuations.
+* `ExecTree.monotone_bind_left`, `ExecTree.ωScottContinuous_bind_left`: `fun H => H.bind f`;
+* `ExecTree.monotone_bind_right`, `ExecTree.ωScottContinuous_bind_right`: `fun f => H.bind f`,
+  for the pointwise order on continuations;
+* `ExecTree.monotone_bind`, `ExecTree.ωScottContinuous_bind`: `fun p => p.1.bind p.2` on the
+  product, from the separate statements.
 
 Both are proved with `ExecTree.eq_of_le_of_subset`: an upper bound `X` of a chain equals its
 least upper bound `L` as soon as every path of `X` is a path of `L` and every finished outcome
@@ -52,7 +55,8 @@ theorem approx_self {A B : ExecTree β} {h : Trace}
 an outcome of `L`, then `X = L`. -/
 theorem eq_of_le_of_subset {X L : ExecTree β} (hLX : L ≤ X) (ht : X.traces ⊆ L.traces)
     (ho : ∀ l (t : β), X.out l = t → L.out l = t) : X = L := by
-  refine le_antisymm (show X ≤ L from ⟨fun h hh => ⟨h, ht hh, approx_self ho⟩, fun h' hh' => ?_⟩) hLX
+  refine le_antisymm
+    (show X ≤ L from ⟨fun h hh => ⟨h, ht hh, approx_self ho⟩, fun h' hh' => ?_⟩) hLX
   obtain ⟨h, hh, a⟩ := hLX.1 h' hh'
   obtain rfl := L.flat h' hh' h (ht hh) (approx_le a)
   exact ⟨h', hh, approx_self ho⟩
@@ -62,7 +66,8 @@ theorem eq_of_le_of_subset {X L : ExecTree β} (hLX : L ≤ X) (ht : X.traces �
 section bind
 variable {H H' : ExecTree α} {f f' : α → ExecTree β}
 
-theorem unfinished_of_not_finished {h : Trace} (hfin : ¬ ∃ g, ∃ s : α, h = .fin g ∧ H.out g = s) :
+theorem unfinished_of_not_finished {h : Trace}
+    (hfin : ¬ ∃ g, ∃ s : α, h = .fin g ∧ H.out g = s) :
     ∀ l, h = .fin l → H.out l = ⊥ := fun l e => by
   cases hb : H.out l with
   | bot => rfl
@@ -95,7 +100,8 @@ theorem bind_out_of_le (hle : H ≤ H') {l : List ℕ} {t : β} (ht : (H.bind f)
   exact bind_out_eq_coe_iff.2
     ⟨g, s, l', rfl, (fin_mem_of_le hle (fin_mem_of_out_eq_coe hg) hg).2, hl'⟩
 
-theorem bind_mono_left (hle : H ≤ H') (f : α → ExecTree β) : H.bind f ≤ H'.bind f := by
+theorem monotone_bind_left (f : α → ExecTree β) : Monotone fun H : ExecTree α => H.bind f := by
+  intro H H' hle
   have hself : ∀ h, approx (H.bind f) (H'.bind f) h h :=
     fun _ => approx_self fun _ _ => bind_out_of_le hle
   constructor
@@ -115,8 +121,8 @@ theorem bind_mono_left (hle : H ≤ H') (f : α → ExecTree β) : H.bind f ≤ 
           obtain ⟨k, hk⟩ := (f s).nonempty
           exact ⟨_, Or.inr ⟨g, s, k, hk, hg, rfl⟩, hb _ (a.trans (fin_le_append g k))⟩
         · exact ⟨h₁, Or.inl ⟨hh₁, unfinished_of_not_finished hfin⟩, hb _ a⟩
-    · exact ⟨_, Or.inr ⟨g, s, k, hk, (fin_mem_of_le hle (fin_mem_of_out_eq_coe hg) hg).2, rfl⟩,
-        hself _⟩
+    · have hg' := (fin_mem_of_le hle (fin_mem_of_out_eq_coe hg) hg).2
+      exact ⟨_, Or.inr ⟨g, s, k, hk, hg', rfl⟩, hself _⟩
   · rintro h' (⟨hh', hu'⟩ | ⟨g, s, k, hk, hg, rfl⟩)
     · obtain ⟨h₁, hh₁, a⟩ := hle.2 h' hh'
       cases h₁ with
@@ -176,7 +182,9 @@ theorem approx_bind_append {g : List ℕ} {s : α} (hg : H.out g = s) {k k' : Tr
       rw [approx_fin_of_coe (s := t) (by rw [bind_out_append hg, hm])]
       exact ⟨rfl, by rw [bind_out_append hg, e]⟩
 
-theorem bind_mono_right (H : ExecTree α) (hf : f ≤ f') : H.bind f ≤ H.bind f' := by
+theorem monotone_bind_right (H : ExecTree α) :
+    Monotone fun f : α → ExecTree β => H.bind f := by
+  intro f f' hf
   have hun : ∀ h, h ∈ H.traces → (∀ l, h = .fin l → H.out l = ⊥) →
       approx (H.bind f) (H.bind f') h h := fun h hh hu => by
     cases h with
@@ -197,14 +205,14 @@ end bind
 /-! ### Continuity in the first argument (Back's Lemma 18) -/
 
 theorem bind_ωSup_left (c : Chain (ExecTree α)) (f : α → ExecTree β) :
-    (ωSup c).bind f = ωSup (c.map ⟨(·.bind f), fun _ _ h => bind_mono_left h f⟩) := by
-  set d := c.map ⟨(·.bind f), fun _ _ h => bind_mono_left h f⟩
+    (ωSup c).bind f = ωSup (c.map ⟨(·.bind f), monotone_bind_left f⟩) := by
+  set d := c.map ⟨(·.bind f), monotone_bind_left f⟩
   have hd : ∀ i, d i = (c i).bind f := fun _ => rfl
   have pre_sub : ∀ {l}, l ∈ pre c → l ∈ pre d := by
     rintro l ⟨i, h, hh, hl⟩
     obtain ⟨h', hh', hle⟩ := exists_mem_bind_le (f := f) hh
     exact ⟨i, h', hh', hl.trans hle⟩
-  apply eq_of_le_of_subset (ωSup_le _ _ fun i => bind_mono_left (le_ωSup c i) f)
+  apply eq_of_le_of_subset (ωSup_le _ _ fun i => monotone_bind_left f (le_ωSup c i))
   · intro h hh
     show IsMaxIn (pre d) h
     rcases hh with ⟨hh, hu⟩ | ⟨g, s, k, hk, hg, rfl⟩
@@ -269,15 +277,15 @@ theorem bind_ωSup_left (c : Chain (ExecTree α)) (f : α → ExecTree β) :
 theorem ωScottContinuous_bind_left (f : α → ExecTree β) :
     ωScottContinuous fun H : ExecTree α => H.bind f :=
   ωScottContinuous.of_monotone_map_ωSup
-    ⟨fun _ _ h => bind_mono_left h f, fun c => bind_ωSup_left c f⟩
+    ⟨monotone_bind_left f, fun c => bind_ωSup_left c f⟩
 
 /-! ### Continuity in the second argument (Back's Lemma 20) -/
 
 theorem bind_ωSup_right (H : ExecTree α) (c : Chain (α → ExecTree β)) :
-    H.bind (ωSup c) = ωSup (c.map ⟨H.bind, fun _ _ h => bind_mono_right H h⟩) := by
-  set d := c.map ⟨H.bind, fun _ _ h => bind_mono_right H h⟩
+    H.bind (ωSup c) = ωSup (c.map ⟨H.bind, monotone_bind_right H⟩) := by
+  set d := c.map ⟨H.bind, monotone_bind_right H⟩
   have hd : ∀ i, d i = H.bind (c i) := fun _ => rfl
-  apply eq_of_le_of_subset (ωSup_le _ _ fun i => bind_mono_right H (le_ωSup c i))
+  apply eq_of_le_of_subset (ωSup_le _ _ fun i => monotone_bind_right H (le_ωSup c i))
   · intro h hh
     show IsMaxIn (pre d) h
     rcases hh with ⟨hh, hu⟩ | ⟨g, s, k, hk, hg, rfl⟩
@@ -312,7 +320,8 @@ theorem bind_ωSup_right (H : ExecTree α) (c : Chain (α → ExecTree β)) :
       cases k with
       | inf F' =>
         intro n
-        rcases (fin_le_append_iff (g := g) (k := inf F')).1 (take_le _ n) with h₁ | ⟨m', e, h₁⟩
+        rcases (fin_le_append_iff (g := g) (k := inf F')).1 (take_le _ n) with
+          h₁ | ⟨m', e, h₁⟩
         · have hg' : g ∈ pre d := by
             have := hpre (m := []) (pre_prefixClosed _ (hk 0) _ List.nil_prefix)
             rwa [List.append_nil] at this
@@ -346,6 +355,17 @@ theorem bind_ωSup_right (H : ExecTree α) (c : Chain (α → ExecTree β)) :
 theorem ωScottContinuous_bind_right (H : ExecTree α) :
     ωScottContinuous fun f : α → ExecTree β => H.bind f :=
   ωScottContinuous.of_monotone_map_ωSup
-    ⟨fun _ _ h => bind_mono_right H h, fun c => bind_ωSup_right H c⟩
+    ⟨monotone_bind_right H, fun c => bind_ωSup_right H c⟩
+
+/-! ### Joint monotonicity and continuity -/
+
+theorem monotone_bind :
+    Monotone fun p : ExecTree α × (α → ExecTree β) => p.1.bind p.2 :=
+  monotone_uncurry_of_monotone monotone_bind_left monotone_bind_right
+
+theorem ωScottContinuous_bind :
+    ωScottContinuous fun p : ExecTree α × (α → ExecTree β) => p.1.bind p.2 :=
+  ωScottContinuous_uncurry_of_ωScottContinuous ωScottContinuous_bind_left
+    ωScottContinuous_bind_right
 
 end ExecTree

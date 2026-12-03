@@ -1,3 +1,4 @@
+import CountableNondeterminism.Order.OmegaCPO
 import CountableNondeterminism.Trace.Basic
 import CountableNondeterminism.Trace.MaxPath
 import CountableNondeterminism.Trace.OmegaCPO
