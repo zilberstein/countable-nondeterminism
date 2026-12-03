@@ -5,3 +5,4 @@ import CountableNondeterminism.ExecTree.Basic
 import CountableNondeterminism.ExecTree.OmegaCPO
 import CountableNondeterminism.Trace.Append
 import CountableNondeterminism.ExecTree.Monad
+import CountableNondeterminism.ExecTree.BindContinuous
