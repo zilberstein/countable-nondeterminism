@@ -8,4 +8,5 @@ import CountableNondeterminism.ExecTree.Membership
 import CountableNondeterminism.Trace.Append
 import CountableNondeterminism.ExecTree.Monad
 import CountableNondeterminism.ExecTree.BindContinuous
+import CountableNondeterminism.ExecTree.MembershipMonad
 import CountableNondeterminism.ExecTree.Nondet
