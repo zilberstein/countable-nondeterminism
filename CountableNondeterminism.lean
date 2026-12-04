@@ -3,3 +3,4 @@ import CountableNondeterminism.Trace.MaxPath
 import CountableNondeterminism.Trace.OmegaCPO
 import CountableNondeterminism.ExecTree.Basic
 import CountableNondeterminism.ExecTree.OmegaCPO
+import CountableNondeterminism.ExecTree.Membership
