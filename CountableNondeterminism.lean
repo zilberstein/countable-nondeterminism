@@ -10,3 +10,4 @@ import CountableNondeterminism.ExecTree.Monad
 import CountableNondeterminism.ExecTree.BindContinuous
 import CountableNondeterminism.ExecTree.MembershipMonad
 import CountableNondeterminism.ExecTree.Nondet
+import CountableNondeterminism.ExecTree.Pick
